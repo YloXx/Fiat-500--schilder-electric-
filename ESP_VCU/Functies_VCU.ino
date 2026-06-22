@@ -261,8 +261,34 @@
         if(RegenLimiter > 1){RegenLimiter=1;};
         if(RegenLimiter < 0){RegenLimiter=0;};
 
- 
+
+        //snelheids begrenzen
+        // Bepaal de limiet factor
+        if (motorRPM <= MaxSpeedLimiterStart) {
+            // Onder de startgrens: vol vermogen toegestaan
+            MaxSpeedLimiter = 1.0;
+        } 
+        else if (motorRPM >= MaxSpeedLimiterEnd) {
+            // Boven de eindgrens: vermogen volledig terug naar 0
+            MaxSpeedLimiter = 0.0;
+        } 
+        else {
+            // Tussen de grenzen: bereken de glijdende schaal
+            // We trekken het verloop af van 1.0
+            MaxSpeedLimiter = 1.0 - ((motorRPM - MaxSpeedLimiterStart) / (MaxSpeedLimiterEnd - MaxSpeedLimiterStart));
+        }
+      
+        if(MaxSpeedLimiter < 0){MaxSpeedLimiter = 0;}
+        if(MaxSpeedLimiter > 1){MaxSpeedLimiter = 1;}
         
+        //bereken maximaal koppel op basis van toerental en maximaal toegestaan vermogen
+        if (motorRPM > 0.0) {
+          MaxTorqueByRPM = (MaxPower * 9.5493) / motorRPM;
+        }else {
+            MaxTorqueByRPM = TorqueCommandMax; 
+          }
+        
+        MaxTorqueCalculated = min(MaxTorqueByRPM, TorqueCommandMax);
 
         // ACCELERATIE OF REGEN
         if (TPS >= TPS_RegenPoint) {
@@ -271,7 +297,7 @@
             } else {
                 float actieve_range = 100 - TPS_RegenPoint;
                 float pedaal_ingedrukt = TPS - TPS_RegenPoint;
-                Target_TorqueCommand = (pedaal_ingedrukt * TorqueCommandMax) / actieve_range;
+                Target_TorqueCommand = (pedaal_ingedrukt * (MaxTorqueCalculated * MaxSpeedLimiter)) / actieve_range;
             }
         }
         else {
@@ -359,6 +385,9 @@
       Serial.println(TPS);
       Serial.print("Target_TorqueCommand: ");      
       Serial.println(Target_TorqueCommand);
+      Serial.print("MaxTorqueCalculated: ");      
+      Serial.println(MaxTorqueCalculated);
+      
       
       // Serial.print("TPS diff: ");      
       // Serial.println(TPS_Diff);
@@ -407,12 +436,14 @@
       // Serial.println(avgInverterTemp);
       Serial.print("TorqueVal: ");
       Serial.println(TorqueVal);
+      Serial.print("MaxTorqueByRPM: ");
+      Serial.println(MaxTorqueByRPM);
       // Serial.print("Reverse: ");
       // Serial.println(Reverse); 
       Serial.print("RPM: ");
       Serial.println(motorRPM);
-      // Serial.print("motorPower: ");
-      // Serial.println(motorPower);
+      Serial.print("motorPower: ");
+      Serial.println(motorPower);
       // Serial.print("Mtr Temp 1: ");
       // Serial.println(motorTemp1);
       // Serial.print("Mtr Temp 2: ");

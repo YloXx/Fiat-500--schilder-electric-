@@ -66,9 +66,15 @@
   int ADC2_Max = 2000;
   int ADC4_Max = 180;
   int TorqueCommandMin = 0;
-  int TorqueCommandMax = 750;//2100 = 210Nm
-  float Max_Regen = 200;
-  float RegenLimiter;   //0 tot 1
+  float TorqueCommandMax = 850;   //850 = 75Nm
+  float MaxPower = 350000;       //maximaal motor vermogen in watt
+  float MaxSpeedLimiterStart = 7500;  //toerental start limmiter
+  float MaxSpeedLimiterEnd = 8500;  //toerental eind limmiter
+  float MaxSpeedLimiter;              //factor tussen 0 en 1
+  float MaxTorqueByRPM;
+  float MaxTorqueCalculated;
+  float Max_Regen = 200;        //200 = 20Nm
+  float RegenLimiter;           //0 tot 1
   float RegenDerateRPM = 500;
   float Target_TorqueCommand;
   long TPS_RegenPoint = 15; //punt van regen in %
