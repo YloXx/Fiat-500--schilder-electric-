@@ -9,46 +9,47 @@
     {
       // digitalWrite(StatusLED, !digitalRead(StatusLED)); //toggle led everytime we fire the 100ms messages.
       
-      tx_Frame.identifier = 0x371;
-      tx_Frame.extd = 0;
-      tx_Frame.data_length_code = 8;
-      tx_Frame.data[0] = 0x30;
-      tx_Frame.data[1] = 0x00; //seems to be a fixed msg.
-      tx_Frame.data[2] = 0x00;
-      tx_Frame.data[3] = 0x00;
-      tx_Frame.data[4] = 0x00;
-      tx_Frame.data[5] = 0x00;
-      tx_Frame.data[6] = 0x00;
-      tx_Frame.data[7] = 0x00;
-      ESP32Can.writeFrame(tx_Frame); /* send the CAN message */
+      tx_frame.rtr = 0;
+      tx_frame.id = 0x371;
+      tx_frame.extended = false;
+      tx_frame.length = 8;
+      tx_frame.data.uint8[0] = 0x30;
+      tx_frame.data.uint8[1] = 0x00; //seems to be a fixed msg.
+      tx_frame.data.uint8[2] = 0x00;
+      tx_frame.data.uint8[3] = 0x00;
+      tx_frame.data.uint8[4] = 0x00;
+      tx_frame.data.uint8[5] = 0x00;
+      tx_frame.data.uint8[6] = 0x00;
+      tx_frame.data.uint8[7] = 0x00;
+      veiligeCanZender(tx_frame);   
       
-      // 
-      // tx_Frame.identifier = 0x286;
-      // tx_Frame.extd = 0;
-      // tx_Frame.data_length_code = 8;
-      // tx_Frame.data[0] = 0x00;
-      // tx_Frame.data[1] = 0x00; //seems to only change a small amount. picking a common value for testing...
-      // tx_Frame.data[2] = 0x00;
-      // tx_Frame.data[3] = 0x3d;
-      // tx_Frame.data[4] = 0x00;
-      // tx_Frame.data[5] = 0x00;
-      // tx_Frame.data[6] = 0x21;
-      // tx_Frame.data[7] = 0x00;
-      //  ESP32Can.writeFrame(tx_Frame); /* send the CAN message */
+      // tx_frame.rtr = 0;
+      // tx_frame.id = 0x286;
+      // tx_frame.extended = false;
+      // tx_frame.length = 8;
+      // tx_frame.data.uint8.uint8[0] = 0x00;
+      // tx_frame.data.uint8.uint8[1] = 0x00; //seems to only change a small amount. picking a common value for testing...
+      // tx_frame.data.uint8.uint8[2] = 0x00;
+      // tx_frame.data.uint8.uint8[3] = 0x3d;
+      // tx_frame.data.uint8.uint8[4] = 0x00;
+      // tx_frame.data.uint8.uint8[5] = 0x00;
+      // tx_frame.data.uint8.uint8[6] = 0x21;
+      // tx_frame.data.uint8.uint8[7] = 0x00;
+      // veiligeCanZender(tx_frame);   
       
-      // 
-      // tx_Frame.identifier = 0x285;
-      // tx_Frame.extd = 0;
-      // tx_Frame.data_length_code = 8;
-      // tx_Frame.data[0] = 0x00;
-      // tx_Frame.data[1] = 0x00; //seems to only change a small amount. picking a common value for testing...
-      // tx_Frame.data[2] = 0x14;
-      // tx_Frame.data[3] = 0x39;
-      // tx_Frame.data[4] = 0x91;
-      // tx_Frame.data[5] = 0xfe;
-      // tx_Frame.data[6] = 0x0c;
-      // tx_Frame.data[7] = 0x10;
-      //  ESP32Can.writeFrame(tx_Frame); /* send the CAN message */
+      // tx_frame.rtr = 0;
+      // tx_frame.id = 0x285;
+      // tx_frame.extended = false;
+      // tx_frame.length = 8;
+      // tx_frame.data.uint8.uint8[0] = 0x00;
+      // tx_frame.data.uint8.uint8[1] = 0x00; //seems to only change a small amount. picking a common value for testing...
+      // tx_frame.data.uint8.uint8[2] = 0x14;
+      // tx_frame.data.uint8.uint8[3] = 0x39;
+      // tx_frame.data.uint8.uint8[4] = 0x91;
+      // tx_frame.data.uint8.uint8[5] = 0xfe;
+      // tx_frame.data.uint8.uint8[6] = 0x0c;
+      // tx_frame.data.uint8.uint8[7] = 0x10;
+      // veiligeCanZender(tx_frame);   
     
             
     ///////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -63,21 +64,22 @@
       TorqueLo=lowByte(TorqueVal);
       TorqueHi=highByte(TorqueVal);
       
-      tx_Frame.identifier = 0x287;
-      tx_Frame.extd = 0;
-      tx_Frame.data_length_code = 8;
-      tx_Frame.data[0] = TorqueHi; //front motor torque part 1
-      tx_Frame.data[1] = TorqueLo; //front motor torque part 2
-      tx_Frame.data[2] = TorqueHi; //rear motor torque part 1 0x2710=10000=0NM
-      tx_Frame.data[3] = TorqueLo; //rear motor torque part 2
-      tx_Frame.data[4] = TorqueHi; //generator torque part 1
-      tx_Frame.data[5] = TorqueLo; //generator torque part 2
-      tx_Frame.data[6] = function; //0x00,0x02=no inverter response to torque
+      tx_frame.rtr = 0;
+      tx_frame.id = 0x287;
+      tx_frame.extended = false;
+      tx_frame.length = 8;
+      tx_frame.data.uint8[0] = TorqueHi; //front motor torque part 1
+      tx_frame.data.uint8[1] = TorqueLo; //front motor torque part 2
+      tx_frame.data.uint8[2] = TorqueHi; //rear motor torque part 1 0x2710=10000=0NM
+      tx_frame.data.uint8[3] = TorqueLo; //rear motor torque part 2
+      tx_frame.data.uint8[4] = TorqueHi; //generator torque part 1
+      tx_frame.data.uint8[5] = TorqueLo; //generator torque part 2
+      tx_frame.data.uint8[6] = function; //0x00,0x02=no inverter response to torque
                                       //0x03=front motor responds (possibly rear also)
                                       //0x04=generator only responds to torque
                                       //0x05=generator and front motor respond to torque.
-      tx_Frame.data[7] = 0x00;
-      ESP32Can.writeFrame(tx_Frame); /* send the CAN message */
+      tx_frame.data.uint8[7] = 0x00;
+      veiligeCanZender(tx_frame);    
 
 
       //bericht voor openinverter inverter
@@ -103,18 +105,19 @@
       // TorqueLo=lowByte(intTPS);
       // TorqueHi=highByte(intTPS);
       // 
-      // tx_Frame.identifier = 100;
-      // tx_Frame.extd = 0;
-      // tx_Frame.data_length_code = 8;
-      // tx_Frame.data[0] = TorqueLo; 
-      // tx_Frame.data[1] = TorqueHi; 
-      // tx_Frame.data[2] = buffer; 
-      // tx_Frame.data[3] = 0x00; 
-      // tx_Frame.data[4] = 0x00;
-      // tx_Frame.data[5] = 0x00; 
-      // tx_Frame.data[6] = 0x00; 
-      // tx_Frame.data[7] = 0x00;
-      // ESP32Can.writeFrame(tx_Frame); /* send the CAN message */
+      // tx_frame.rtr = 0;
+      // tx_frame.id = 100;
+      // tx_frame.extended = false;
+      // tx_frame.length = 8;
+      // tx_frame.data.uint8.uint8[0] = TorqueLo; 
+      // tx_frame.data.uint8.uint8[1] = TorqueHi; 
+      // tx_frame.data.uint8.uint8[2] = buffer; 
+      // tx_frame.data.uint8.uint8[3] = 0x00; 
+      // tx_frame.data.uint8.uint8[4] = 0x00;
+      // tx_frame.data.uint8.uint8[5] = 0x00; 
+      // tx_frame.data.uint8.uint8[6] = 0x00; 
+      // tx_frame.data.uint8.uint8[7] = 0x00;
+      // veiligeCanZender(tx_frame);   
 
 
     }
@@ -671,50 +674,51 @@ void AC_Charger()
   if(timer_AC_Charger.check())
       {
         
-        tx_Frame.identifier = 0x285;
-        tx_Frame.extd = 0;
-        tx_Frame.data_length_code = 8;
-        tx_Frame.data[0] = 0x00;
-        tx_Frame.data[1] = 0x00; //seems to only change a small amount. picking a common value for testing...
-        // tx_Frame.data[2] = 0x14;
-        tx_Frame.data[3] = 0x39;
-        tx_Frame.data[4] = 0x91;
-        tx_Frame.data[5] = 0xfe;
-        tx_Frame.data[6] = 0x0c;
-        tx_Frame.data[7] = 0x10;
+        tx_frame.rtr = 0;
+        tx_frame.id = 0x285;
+        tx_frame.extended = false;
+        tx_frame.length = 8;
+        tx_frame.data.uint8[0] = 0x00;
+        tx_frame.data.uint8[1] = 0x00; //seems to only change a small amount. picking a common value for testing...
+        // tx_frame.data.uint8[2] = 0x14;
+        tx_frame.data.uint8[3] = 0x39;
+        tx_frame.data.uint8[4] = 0x91;
+        tx_frame.data.uint8[5] = 0xfe;
+        tx_frame.data.uint8[6] = 0x0c;
+        tx_frame.data.uint8[7] = 0x10;
         if (force_dcdc_off) {
-          tx_Frame.data[2] = 0x00; // Forceer alles in de unit uit (reset state)
+          tx_frame.data.uint8[2] = 0x00; // Forceer alles in de unit uit (reset state)
         } 
         else if (clearToStart) {
-          tx_Frame.data[2] = 0xB6; // 0xB6 in byte 2 enables charger + DCDC
+          tx_frame.data.uint8[2] = 0xB6; // 0xB6 in byte 2 enables charger + DCDC
         } 
         else {
-          tx_Frame.data[2] = 0x14; // Rijmodus, alleen DCDC actief
+          tx_frame.data.uint8[2] = 0x14; // Rijmodus, alleen DCDC actief
         }
-        ESP32Can.writeFrame(tx_Frame); /* send the CAN message */
+        veiligeCanZender(tx_frame);    /* send the CAN message */
 
-        
-        tx_Frame.identifier = 0x286;
-        tx_Frame.extd = 0;
-        tx_Frame.data_length_code = 8;
+        tx_frame.rtr = 0;
+        tx_frame.id = 0x286;
+        tx_frame.extended = false;
+        tx_frame.length = 8;
         
         if (force_dcdc_off) {
           // Stuur ook 0V en 0A setpoints tijdens de reset
-          tx_Frame.data[0] = 0x00;
-          tx_Frame.data[1] = 0x00;
-          tx_Frame.data[2] = 0x00;
+          tx_frame.data.uint8[0] = 0x00;
+          tx_frame.data.uint8[1] = 0x00;
+          tx_frame.data.uint8[2] = 0x00;
         } else {
-          tx_Frame.data[0] = setVolts >> 8;
-          tx_Frame.data[1] = setVolts & 0xff; //B1+B2   = voltage setpoint    (0E74=370.0V, 0,1V/bit)
-          tx_Frame.data[2] = currentRamp;     //B3  = current setpoint DC-side  (78=12A -> 0,1A/bit)
+          tx_frame.data.uint8[0] = setVolts >> 8;
+          tx_frame.data.uint8[1] = setVolts & 0xff; //B1+B2   = voltage setpoint    (0E74=370.0V, 0,1V/bit)
+          tx_frame.data.uint8[2] = currentRamp;     //B3  = current setpoint DC-side  (78=12A -> 0,1A/bit)
         }
         
-        tx_Frame.data[3] = 0x3d;
-        tx_Frame.data[4] = 0x00;
-        tx_Frame.data[5] = 0x00;
-        tx_Frame.data[6] = 0x21;
-        tx_Frame.data[7] = 0x00;
-        ESP32Can.writeFrame(tx_Frame); /* send the CAN message */
+        tx_frame.data.uint8[3] = 0x3d;
+        tx_frame.data.uint8[4] = 0x00;
+        tx_frame.data.uint8[5] = 0x00;
+        tx_frame.data.uint8[6] = 0x21;
+        tx_frame.data.uint8[7] = 0x00;
+        veiligeCanZender(tx_frame);    /* send the CAN message */
 
         // Zorg dat currentRamp gereset wordt tijdens een power cycle
         if(clearToStart && !force_dcdc_off) {
@@ -896,32 +900,33 @@ void VCU_Status()
         // Serial.print("VCU_State: ");
         // Serial.println(buffer);
         
-        tx_Frame.identifier = 0x780;
-        tx_Frame.extd = 0;
-        tx_Frame.data_length_code = 8;
-        tx_Frame.data[0] = buffer;
-        tx_Frame.data[1] = 0; 
-        tx_Frame.data[2] = 0;
-        tx_Frame.data[3] = 0;
-        tx_Frame.data[4] = 0;
-        tx_Frame.data[5] = 0;   
-        tx_Frame.data[6] = 0;
-        tx_Frame.data[7] = 0;
-        ESP32Can.writeFrame(tx_Frame); /* send the CAN message */
+        tx_frame.rtr = 0;
+        tx_frame.id = 0x780;
+        tx_frame.extended = false;
+        tx_frame.length = 8;
+        tx_frame.data.uint8[0] = buffer;
+        tx_frame.data.uint8[1] = 0; 
+        tx_frame.data.uint8[2] = 0;
+        tx_frame.data.uint8[3] = 0;
+        tx_frame.data.uint8[4] = 0;
+        tx_frame.data.uint8[5] = 0;   
+        tx_frame.data.uint8[6] = 0;
+        tx_frame.data.uint8[7] = 0;
+        veiligeCanZender(tx_frame);   
 
-        
-        tx_Frame.identifier = 0x781;
-        tx_Frame.extd = 0;
-        tx_Frame.data_length_code = 8;
-        tx_Frame.data[0] = 1;          //BMS /DCDC      
-        tx_Frame.data[1] = Inverter_Enable;          //actief    
-        tx_Frame.data[2] = Waterpomp;         //waterpomp
-        tx_Frame.data[3] = 0;         //fentilator
-        tx_Frame.data[4] = Vacuumpomp;         //vacuum pomp 
-        tx_Frame.data[5] = 0;         //kachel klep 
-        tx_Frame.data[6] = 0x00;        
-        tx_Frame.data[7] = 0x00;          
-        ESP32Can.writeFrame(tx_Frame); /* send the CAN message */
+        tx_frame.rtr = 0;
+        tx_frame.id = 0x781;
+        tx_frame.extended = false;
+        tx_frame.length = 8;
+        tx_frame.data.uint8[0] = 1;          //BMS /DCDC      
+        tx_frame.data.uint8[1] = Inverter_Enable;          //actief    
+        tx_frame.data.uint8[2] = Waterpomp;         //waterpomp
+        tx_frame.data.uint8[3] = 0;         //fentilator
+        tx_frame.data.uint8[4] = Vacuumpomp;         //vacuum pomp 
+        tx_frame.data.uint8[5] = 0;         //kachel klep 
+        tx_frame.data.uint8[6] = 0x00;        
+        tx_frame.data.uint8[7] = 0x00;          
+        veiligeCanZender(tx_frame);   
       
       }
 }

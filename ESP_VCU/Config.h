@@ -26,17 +26,8 @@ const int ADC1_VPower = 39;
 #define RXD2 4
 #define TXD2 2
 
-// Default for ESP32
-#define CAN_TX		17
-#define CAN_RX		16
-
-
 //deepsleep
 // #define deepsleep
-
-
-
-
 
 int ledState = LOW;              
 unsigned long previousMillis = 0;   

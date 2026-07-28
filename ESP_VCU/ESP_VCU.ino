@@ -1,13 +1,12 @@
-#include <Arduino.h>
-#include <ESP32-TWAI-CAN.hpp>
+#include <esp32_can.h>
 #include <Metro.h>
 #include "config.h"
 #include "Variabele.h"
 
 Metro timer_Debug = Metro(1000);
 
-CanFrame rx_Frame;
-CanFrame tx_Frame;
+CAN_FRAME rx_frame;
+CAN_FRAME tx_frame;
 
 
 Metro timer_Frames100 = Metro(40);
@@ -38,58 +37,94 @@ void setup() {
   Serial.println("Initializing ...");
 
 
-    Serial.println("Device type VCU");
-    pinMode(IN1, INPUT);
-    pinMode(IN2, INPUT);
-    pinMode(IN3, INPUT);
-    pinMode(IN4, INPUT);
-    pinMode(IN5, INPUT);
-    pinMode(IN6, INPUT);
-    pinMode(IN1, INPUT_PULLDOWN);
-    pinMode(IN2, INPUT_PULLDOWN);
-    pinMode(IN3, INPUT_PULLDOWN);
-    pinMode(IN4, INPUT_PULLDOWN);
-    pinMode(IN5, INPUT_PULLDOWN);
-    pinMode(IN6, INPUT_PULLDOWN);
-    pinMode(OUT1, OUTPUT); 
-    // pinMode(StatusLED, OUTPUT);
-    myNex.begin(250000); // Begin the object with a baud rate of 115200
-    Serial2.begin(250000, SERIAL_8N1, RXD2, TXD2);
-   // /* initialize and start, use pin 5 as CAN_tx and pin 4 as CAN_rx, CAN bus is set to 500kbps */
-    // ESP32Can.CANInit(GPIO_NUM_17, GPIO_NUM_16, ESP32CAN_SPEED_500KBPS);
+  Serial.println("Device type VCU");
+  pinMode(IN1, INPUT);
+  pinMode(IN2, INPUT);
+  pinMode(IN3, INPUT);
+  pinMode(IN4, INPUT);
+  pinMode(IN5, INPUT);
+  pinMode(IN6, INPUT);
+  pinMode(IN1, INPUT_PULLDOWN);
+  pinMode(IN2, INPUT_PULLDOWN);
+  pinMode(IN3, INPUT_PULLDOWN);
+  pinMode(IN4, INPUT_PULLDOWN);
+  pinMode(IN5, INPUT_PULLDOWN);
+  pinMode(IN6, INPUT_PULLDOWN);
+  pinMode(OUT1, OUTPUT); 
+  // pinMode(StatusLED, OUTPUT);
+  myNex.begin(250000); // Begin the object with a baud rate of 115200
+  Serial2.begin(250000, SERIAL_8N1, RXD2, TXD2);
+  CAN0.setCANPins(GPIO_NUM_16, GPIO_NUM_17);  //RX, TX
+  CAN0.begin(500000);
+  Serial.println("Ready ...!");
+  LEDPettern = LED_OK;  
 
-    // Set pins
-	  ESP32Can.setPins(CAN_TX, CAN_RX);
-	
-    // You can set custom size for the queues - those are default
-    ESP32Can.setRxQueueSize(5);
-	  ESP32Can.setTxQueueSize(5);
+  #ifdef deepsleep
+  //speep
+  //Print the wakeup reason for ESP32
+  print_wakeup_reason();
+  //deur open wakker worden
+  esp_sleep_enable_ext0_wakeup(GPIO_NUM_14,0); //1 = High, 0 = Low
+  //contact aan wakker worden
+  esp_sleep_enable_ext1_wakeup(BUTTON_PIN_BITMASK,ESP_EXT1_WAKEUP_ANY_HIGH);
+  #endif
 
-    // .setSpeed() and .begin() functions require to use TwaiSpeed enum,
-    // but you can easily convert it from numerical value using .convertSpeed()
-    ESP32Can.setSpeed(ESP32Can.convertSpeed(500));
 
-    // You can also just use .begin()..
-    if(ESP32Can.begin()) {
-        Serial.println("CAN bus started!");
-    } else {
-        Serial.println("CAN bus failed!");
-    }
-    Serial.println("Ready ...!");
-    LEDPettern = LED_OK;  
 
-    #ifdef deepsleep
-    //speep
-    //Print the wakeup reason for ESP32
-    print_wakeup_reason();
-    //deur open wakker worden
-    esp_sleep_enable_ext0_wakeup(GPIO_NUM_14,0); //1 = High, 0 = Low
-    //contact aan wakker worden
-    esp_sleep_enable_ext1_wakeup(BUTTON_PIN_BITMASK,ESP_EXT1_WAKEUP_ANY_HIGH);
-    #endif
+  CAN0.watchFor(0x351); //setup a special filter
+  CAN0.watchFor(0x355); //setup a special filter
+  CAN0.watchFor(0x356); //setup a special filter
+  CAN0.watchFor(0x35A); //setup a special filter
+  CAN0.watchFor(0x373); //setup a special filter
+  CAN0.watchFor(0x372); //setup a special filter
+  
+  CAN0.watchFor(0x287); //setup a special filter
+  CAN0.watchFor(0x289); //setup a special filter
+  CAN0.watchFor(0x299); //setup a special filter
+  CAN0.watchFor(0x732); //setup a special filter
+  CAN0.watchFor(0x733); //setup a special filter
 
+  CAN0.watchFor(0x521); //IVT_Msg_Result_I
+  CAN0.watchFor(0x522); //IVT_Msg_Result_U1
+  CAN0.watchFor(0x523); //IVT_Msg_Result_U2
+  CAN0.watchFor(0x524); //IVT_Msg_Result_U3
+
+  CAN0.watchFor(0x780); //VCU status
+  CAN0.watchFor(0x781); //VCU status
+  CAN0.watchFor(0x790); //Fuse status
+
+  CAN0.watchFor(0x377); //DC-DC converter status
+  CAN0.watchFor(0x389); //DC-DC converter status
+  CAN0.watchFor(0x38A); //DC-DC converter status
 
   
+
+  CAN0.watchFor(); //then let everything else through anyway
+  CAN0.setCallback(0, canRX_351); //callback BMS Limits
+  CAN0.setCallback(1, canRX_355); //callback BMS SOC
+  CAN0.setCallback(2, canRX_356); //callback BMS Status
+  CAN0.setCallback(3, canRX_35A); //callback BMS Warnings
+  CAN0.setCallback(4, canRX_373); //callback BMS Low and High
+  CAN0.setCallback(5, canRX_372); //callback BMS Info
+
+  CAN0.setCallback(6, canRX_278); //callback Inverter Set function and torque
+  CAN0.setCallback(7, canRX_288); //callback Inverter RPM Battery and Torque
+  CAN0.setCallback(8, canRX_298); //callback Inverter Temps
+  CAN0.setCallback(9, canRX_75A); //callback Inverter current
+  CAN0.setCallback(10, canRX_75B); //callback Motor Temps
+
+  CAN0.setCallback(11, canRX_521); //callback current sensor stroom
+  CAN0.setCallback(12, canRX_522); //callback current sensor v1
+  CAN0.setCallback(13, canRX_523); //callback current sensor v2
+  CAN0.setCallback(14, canRX_524); //callback current sensor v3
+
+  CAN0.setCallback(15, canRX_780); //VCU status
+  CAN0.setCallback(16, canRX_781); //VCU status
+  CAN0.setCallback(17, canRX_790); //Fuse status
+
+  CAN0.setCallback(18, canRX_377);  //DC-DC converter status
+  CAN0.setCallback(19, canRX_389);  //DC-DC converter status
+  CAN0.setCallback(20, canRX_38A);  //DC-DC converter status
 
 
   SetCANTimeout();
@@ -101,7 +136,7 @@ void setup() {
 void loop() {
 long us = micros();
 long diff = us - prev;
-CAN_Receive();
+
 
   //zet de 12 volt en 5 volt bus aan
   digitalWrite(OUT1, VCU_Aan);
@@ -378,6 +413,7 @@ CAN_Receive();
       ACChargerLoop();
       DCDC_Watchdog();
       BatteryResistanceCalc();
+      beheerCanBusHerstel();
     }
  
   
@@ -385,7 +421,7 @@ CAN_Receive();
 
 
   CANCheck();
-
+  
 
 
   
