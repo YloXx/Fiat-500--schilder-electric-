@@ -1,261 +1,227 @@
 // #ifdef DeviceType_Logger || DeviceType_VCU
-  //callback BMS Limits
-  void canRX_351(CAN_FRAME *frame)
-  {
-    CANMillisCalculator(&CANTimer_351);
-  }
+void CAN_Receive(){
+  byte buffer;
+  if(ESP32Can.readFrame(rx_Frame, 0)){
+  // if (ESP32CAN_OK == ESP32Can.CANReadFrame(&rx_Frame)) { 
+    switch (rx_Frame.identifier) {
+    //callback BMS Limits
+    case 0x351:
+      CANMillisCalculator(&CANTimer_351);
+    break;
 
-  //callback BMS SOC
-  void canRX_355(CAN_FRAME *frame)
-  {
-    CANMillisCalculator(&CANTimer_355);
-    BMS_SOC = ((frame->data.byte[1] * 256) + frame->data.byte[0]);
-  }
+    //callback BMS SOC
+    case 0x355:
+      CANMillisCalculator(&CANTimer_355);
+      BMS_SOC = ((rx_Frame.data[1] * 256) + rx_Frame.data[0]);
+    break;
 
-  //callback BMS Status
-  void canRX_356(CAN_FRAME *frame)
-  {
-    CANMillisCalculator(&CANTimer_356);
-    BMS_Voltage = (frame->data.byte[3] << 24) + (frame->data.byte[2] << 16) + (frame->data.byte[1] << 8) + (frame->data.byte[0] << 0);
-    BMS_Current = (frame->data.byte[7] << 24) + (frame->data.byte[6] << 16) + (frame->data.byte[5] << 8) + (frame->data.byte[4] << 0);
-    BMS_Power = (float(BMS_Voltage) / 1000) * (float(BMS_Current) / 1000);
-  }
+    //callback BMS Status
+    case 0x356:
+      CANMillisCalculator(&CANTimer_356);
+      BMS_Voltage = (rx_Frame.data[3] << 24) + (rx_Frame.data[2] << 16) + (rx_Frame.data[1] << 8) + (rx_Frame.data[0] << 0);
+      BMS_Current = (rx_Frame.data[7] << 24) + (rx_Frame.data[6] << 16) + (rx_Frame.data[5] << 8) + (rx_Frame.data[4] << 0);
+      BMS_Power = (float(BMS_Voltage) / 1000) * (float(BMS_Current) / 1000);
+    break;
 
-  //callback BMS Warnings
-  void canRX_35A(CAN_FRAME *frame)
-  {
-    CANMillisCalculator(&CANTimer_35A);
-  }
+    //callback BMS Warnings
+    case 0x35A:
+      CANMillisCalculator(&CANTimer_35A);
+    break;
 
-  //callback BMS Low and High
-  void canRX_373(CAN_FRAME *frame)
-  {
-    CANMillisCalculator(&CANTimer_373);
-    BMS_MinCellVoltage = ((frame->data.byte[1] * 256) + frame->data.byte[0]);
-    BMS_MaxCellVoltage = ((frame->data.byte[3] * 256) + frame->data.byte[2]);
-    BMS_MinTemperature = ((frame->data.byte[5] * 256) + frame->data.byte[4]) - 273;
-    BMS_MaxTemperature = ((frame->data.byte[7] * 256) + frame->data.byte[6]) - 273;
-  }
+    //callback BMS Low and High
+    case 0x373:
+      CANMillisCalculator(&CANTimer_373);
+      BMS_MinCellVoltage = ((rx_Frame.data[1] * 256) + rx_Frame.data[0]);
+      BMS_MaxCellVoltage = ((rx_Frame.data[3] * 256) + rx_Frame.data[2]);
+      BMS_MinTemperature = ((rx_Frame.data[5] * 256) + rx_Frame.data[4]) - 273;
+      BMS_MaxTemperature = ((rx_Frame.data[7] * 256) + rx_Frame.data[6]) - 273;
+    break;
 
-  //callback BMS Info hoi
-  void canRX_372(CAN_FRAME *frame)
-  {
-    CANMillisCalculator(&CANTimer_372);
-    BMS_ConnectedModules = ((frame->data.byte[1] * 256) + frame->data.byte[0]);
-    BMS_Status = frame->data.byte[4];
-    switch (BMS_Status)
-    {
-      case (BMS_Boot):
-        BMS_StatusTXT = " Boot ";
-        break;
+    //callback BMS Info hoi
+    case 0x372:
+      CANMillisCalculator(&CANTimer_372);
+      BMS_ConnectedModules = ((rx_Frame.data[1] * 256) + rx_Frame.data[0]);
+      BMS_Status = rx_Frame.data[4];
+      switch (BMS_Status)
+      {
+        case (BMS_Boot):
+          BMS_StatusTXT = " Boot ";
+          break;
 
-      case (BMS_Ready):
-        BMS_StatusTXT = " Ready ";
-        break;
-
-      case (BMS_Precharge):
-        BMS_StatusTXT = " Precharge ";
-        break;
-
-      case (BMS_Drive):
-        if (!Inverter_Enable){
+        case (BMS_Ready):
           BMS_StatusTXT = " Ready ";
+          break;
+
+        case (BMS_Precharge):
+          BMS_StatusTXT = " Precharge ";
+          break;
+
+        case (BMS_Drive):
+          if (!Inverter_Enable){
+            BMS_StatusTXT = " Ready ";
+          }
+          else
+          {
+            BMS_StatusTXT = " Drive ";
+          }
+          break;
+
+        case (BMS_Charge):
+          BMS_StatusTXT = " Charge ";
+          break;
+
+        case (BMS_Error):
+          BMS_StatusTXT = " Error ";
+          break;
+      }
+    break;
+
+
+    // Inverter Set status
+    case 0x278:
+      CANMillisCalculator(&CANTimer_278);
+      if (rx_Frame.data[6] > 0)
+        {
+          InverterInDrive = true;
         }
         else
         {
-          BMS_StatusTXT = " Drive ";
-        }
-        break;
+          InverterInDrive = false;
+        } 
+    break;
+    
+    // Inverter RPM Battery and Torque
+    case 0x289:
+      CANMillisCalculator(&CANTimer_28B);
+      motorTorque = ((((rx_Frame.data[0] * 256) + rx_Frame.data[1]) - 10000) / 10); // Motor Torque -200 / + 200nm
+      motorRPM = (rx_Frame.data[2] * 256 + rx_Frame.data[3] - 20000);               // 289_RrRPM,Rear RPM,220289,C*256+D-20000,-10000,10000,RPM,
+      motorHVbatteryVolts = (rx_Frame.data[4] * 256 + rx_Frame.data[5]);            // Inverter HV
+      motorPower = float(motorTorque *  motorRPM / 9.5488);
+    break;
 
-      case (BMS_Charge):
-        BMS_StatusTXT = " Charge ";
-        break;
+    // Inverter Temps
+    case 0x299:
+      CANMillisCalculator(&CANTimer_298);
+      // inverter Temps
+      inverterTemp1 = (rx_Frame.data[1] - 40);
+      inverterTemp2 = (rx_Frame.data[4] - 40);
 
-      case (BMS_Error):
-        BMS_StatusTXT = " Error ";
-        break;
+      avgInverterTemp = (inverterTemp1 + inverterTemp2) / 2;
+    break;
+
+    // Inverter current
+    case 0x732:
+      CANMillisCalculator(&CANTimer_734);
+      // inverter Current
+      motorCurrent1 = (rx_Frame.data[0] * 256 + rx_Frame.data[1] - 1000);
+      motorCurrent2 = (rx_Frame.data[2] * 256 + rx_Frame.data[3] - 1000);
+    break; 
+
+    // motor Temps
+    case 0x733:
+      CANMillisCalculator(&CANTimer_735);
+      // inverter Temps
+      motorTemp1 = (rx_Frame.data[0] - 40);
+      motorTemp2 = (rx_Frame.data[2] - 40);
+      avgMotorTemp = (motorTemp1 + motorTemp2) / 2;
+    break;
+
+    
+    case 0x521:
+      CANMillisCalculator(&CANTimer_521);  
+      Miliamps = (rx_Frame.data[5] << 24) + (rx_Frame.data[4] << 16) + (rx_Frame.data[3] << 8) + (rx_Frame.data[2] << 0);
+      BMS_Power = ((float(Miliamps) / 1000) * float(Voltage1)) / 1000;
+    break;
+    
+    case 0x522:
+      CANMillisCalculator(&CANTimer_522);
+      Voltage1 =  (rx_Frame.data[5] << 24) + (rx_Frame.data[4] << 16) + (rx_Frame.data[3] << 8) + (rx_Frame.data[2] << 0);
+      BMS_Power = ((float(Miliamps) / 1000) * float(Voltage1)) / 1000;
+      SOC = map((float(Voltage1)/96),3400, 4150, 0, 100);
+    break;
+
+    case 0x523:
+      CANMillisCalculator(&CANTimer_523);
+      Voltage2 =  (rx_Frame.data[5] << 24) + (rx_Frame.data[4] << 16) + (rx_Frame.data[3] << 8) + (rx_Frame.data[2] << 0); 
+    break;
+
+    case 0x524:
+      CANMillisCalculator(&CANTimer_524);
+      Voltage3 =  (rx_Frame.data[5] << 24) + (rx_Frame.data[4] << 16) + (rx_Frame.data[3] << 8) + (rx_Frame.data[2] << 0);
+    break; 
+
+    // VCU status
+    case 0x780:
+      CANMillisCalculator(&CANTimer_780);
+      buffer = rx_Frame.data[0]; 
+      // Serial.print("VCU_State: ");
+      // Serial.println(buffer);
+      // ContactAan = (buffer && 1);
+      // DeurContact = ((buffer >> 1) & 1);
+      // Inverter_Enable = ((buffer >> 2) & 1);
+      // StartPuls = ((buffer >> 3) & 1);
+      // RemContact = ((buffer >> 4) & 1);
+      // ChargePlugDetected = ((buffer >> 5) & 1);
+    break;
+
+    // Fuse status
+    case 0x790:
+      CANMillisCalculator(&CANTimer_790);
+      buffer = rx_Frame.data[0]; 
+      // Serial.print("Fuse_State: ");
+      // Serial.println(buffer);
+      //  = (buffer && 1);
+      //  = ((buffer >> 1) & 1);
+      //  = ((buffer >> 2) & 1);
+      //  = ((buffer >> 3) & 1);
+      //  = ((buffer >> 4) & 1);
+      Dash_licht_Button = ((buffer >> 5) & 1);
+    break;
+
+    // Fuse status2
+    case 0x781:
+      CANMillisCalculator(&CANTimer_781);
+      CAN781RX[0] = rx_Frame.data[0];
+      CAN781RX[1] = rx_Frame.data[1];
+      CAN781RX[2] = rx_Frame.data[2];
+      CAN781RX[3] = rx_Frame.data[3];
+      CAN781RX[4] = rx_Frame.data[4];
+      CAN781RX[5] = rx_Frame.data[5];
+      CAN781RX[6] = rx_Frame.data[6];
+      CAN781RX[7] = rx_Frame.data[7];
+    break;
+
+
+
+    //DC-DC converter status
+    case 0x377:
+      LV_Volts = ((rx_Frame.data[0]<<8) | (rx_Frame.data[1]))*0.01;
+      LV_Amps = ((rx_Frame.data[2]<<8) | (rx_Frame.data[3]))*0.1;
+      temp_1 = rx_Frame.data[4]-45;//degC bias -45
+      temp_2 = rx_Frame.data[5]-45;//degC bias -45
+      temp_3 = rx_Frame.data[6]-45;//degC bias -45
+    break;
+
+    //DC-DC converter status
+    case 0x389:
+      ACVolts = rx_Frame.data[1]; //AC voltage measured at charger. Scale 1 to 1.
+      ACAmps = rx_Frame.data[6] * 0.1; //Current in Amps from mains. scale 0.1.
+      DCAmps = rx_Frame.data[2] * 0.1; //Current in Amps from charger to battery. scale 0.1.
+    break;
+
+    //DC-DC converter status
+    case 0x38A:
+      chgStatus = rx_Frame.data[4];
+      evseDuty = rx_Frame.data[3];
+      dcBusV = rx_Frame.data[2];// Volts scale 2
+      temp_4 = rx_Frame.data[0]-45;//degC bias -45
+      temp_5 = rx_Frame.data[1]-45;//degC bias -45
+    break;
+
     }
   }
+}
 
-
-  // Inverter Set status
-  void canRX_278(CAN_FRAME *frame)
-  {
-    CANMillisCalculator(&CANTimer_278);
-    if (frame->data.byte[6] > 0)
-      {
-        InverterInDrive = true;
-      }
-      else
-      {
-        InverterInDrive = false;
-      } 
-  }
-  
-  // Inverter RPM Battery and Torque
-  void canRX_288(CAN_FRAME *frame)
-  {
-    CANMillisCalculator(&CANTimer_28B);
-    motorTorque = ((((frame->data.byte[0] * 256) + frame->data.byte[1]) - 10000) / 10); // Motor Torque -200 / + 200nm
-    motorRPM = (frame->data.byte[2] * 256 + frame->data.byte[3] - 20000);               // 289_RrRPM,Rear RPM,220289,C*256+D-20000,-10000,10000,RPM,
-    motorHVbatteryVolts = (frame->data.byte[4] * 256 + frame->data.byte[5]);            // Inverter HV
-    motorPower = float(motorTorque *  motorRPM / 9.5488);
-  }
-
-  // Inverter Temps
-  void canRX_298(CAN_FRAME *frame)
-  {
-    CANMillisCalculator(&CANTimer_298);
-    // inverter Temps
-    inverterTemp1 = (frame->data.byte[1] - 40);
-    inverterTemp2 = (frame->data.byte[4] - 40);
-
-    avgInverterTemp = (inverterTemp1 + inverterTemp2) / 2;
-  } 
-
-  // Inverter current
-  void canRX_75A(CAN_FRAME *frame)
-  {
-    CANMillisCalculator(&CANTimer_734);
-    // inverter Current
-    motorCurrent1 = (frame->data.byte[0] * 256 + frame->data.byte[1] - 1000);
-    motorCurrent2 = (frame->data.byte[2] * 256 + frame->data.byte[3] - 1000);
-  } 
-
-  // motor Temps
-  void canRX_75B(CAN_FRAME *frame)
-  {
-    CANMillisCalculator(&CANTimer_735);
-    // inverter Temps
-    motorTemp1 = (frame->data.byte[0] - 40);
-    motorTemp2 = (frame->data.byte[2] - 40);
-    avgMotorTemp = (motorTemp1 + motorTemp2) / 2;
-  } 
-
-  
-  void canRX_521(CAN_FRAME *frame)
-  {
-    CANMillisCalculator(&CANTimer_521);  
-    Miliamps = (frame->data.byte[5] << 24) + (frame->data.byte[4] << 16) + (frame->data.byte[3] << 8) + (frame->data.byte[2] << 0);
-    BMS_Power = ((float(Miliamps) / 1000) * float(Voltage1)) / 1000;
-  } 
-  
-  void canRX_522(CAN_FRAME *frame)
-  {
-    CANMillisCalculator(&CANTimer_522);
-    Voltage1 =  (frame->data.byte[5] << 24) + (frame->data.byte[4] << 16) + (frame->data.byte[3] << 8) + (frame->data.byte[2] << 0);
-    BMS_Power = ((float(Miliamps) / 1000) * float(Voltage1)) / 1000;
-    SOC = map((float(Voltage1)/96),3400, 4150, 0, 100);
-  } 
-
-  void canRX_523(CAN_FRAME *frame)
-  {
-    CANMillisCalculator(&CANTimer_523);
-    Voltage2 =  (frame->data.byte[5] << 24) + (frame->data.byte[4] << 16) + (frame->data.byte[3] << 8) + (frame->data.byte[2] << 0); 
-  } 
-
-  void canRX_524(CAN_FRAME *frame)
-  {
-    CANMillisCalculator(&CANTimer_524);
-    Voltage3 =  (frame->data.byte[5] << 24) + (frame->data.byte[4] << 16) + (frame->data.byte[3] << 8) + (frame->data.byte[2] << 0);
-  } 
-
-  // VCU status
-  void canRX_780(CAN_FRAME *frame)
-  {
-    CANMillisCalculator(&CANTimer_780);
-    byte buffer = frame->data.byte[0]; 
-    // Serial.print("VCU_State: ");
-    // Serial.println(buffer);
-    // ContactAan = (buffer && 1);
-    // DeurContact = ((buffer >> 1) & 1);
-    // Inverter_Enable = ((buffer >> 2) & 1);
-    // StartPuls = ((buffer >> 3) & 1);
-    // RemContact = ((buffer >> 4) & 1);
-    // ChargePlugDetected = ((buffer >> 5) & 1);
-  }
-
-  // Fuse status
-  void canRX_790(CAN_FRAME *frame)
-  {
-    CANMillisCalculator(&CANTimer_790);
-    byte buffer = frame->data.byte[0]; 
-    // Serial.print("Fuse_State: ");
-    // Serial.println(buffer);
-    //  = (buffer && 1);
-    //  = ((buffer >> 1) & 1);
-    //  = ((buffer >> 2) & 1);
-    //  = ((buffer >> 3) & 1);
-    //  = ((buffer >> 4) & 1);
-    Dash_licht_Button = ((buffer >> 5) & 1);
-  }
-
-  // Fuse status2
-  void canRX_781(CAN_FRAME *frame)
-  {
-    CANMillisCalculator(&CANTimer_781);
-    CAN781RX[0] = frame->data.byte[0];
-    CAN781RX[1] = frame->data.byte[1];
-    CAN781RX[2] = frame->data.byte[2];
-    CAN781RX[3] = frame->data.byte[3];
-    CAN781RX[4] = frame->data.byte[4];
-    CAN781RX[5] = frame->data.byte[5];
-    CAN781RX[6] = frame->data.byte[6];
-    CAN781RX[7] = frame->data.byte[7];
-    
-  }
-
-
-
-  //DC-DC converter status
-  void canRX_377(CAN_FRAME *frame)
-  {
-    LV_Volts = ((frame->data.byte[0]<<8) | (frame->data.byte[1]))*0.01;
-    LV_Amps = ((frame->data.byte[2]<<8) | (frame->data.byte[3]))*0.1;
-    temp_1 = frame->data.byte[4]-45;//degC bias -45
-    temp_2 = frame->data.byte[5]-45;//degC bias -45
-    temp_3 = frame->data.byte[6]-45;//degC bias -45
-    
-  }
-
-   //DC-DC converter status
-  void canRX_389(CAN_FRAME *frame)
-  {
-    ACVolts = frame->data.byte[1]; //AC voltage measured at charger. Scale 1 to 1.
-    ACAmps = frame->data.byte[6] * 0.1; //Current in Amps from mains. scale 0.1.
-    DCAmps = frame->data.byte[2] * 0.1; //Current in Amps from charger to battery. scale 0.1.
-  }
-
-   //DC-DC converter status
-  void canRX_38A(CAN_FRAME *frame)
-  {
-    chgStatus = frame->data.byte[4];
-    evseDuty = frame->data.byte[3];
-    dcBusV = frame->data.byte[2];// Volts scale 2
-    temp_4 = frame->data.byte[0]-45;//degC bias -45
-    temp_5 = frame->data.byte[1]-45;//degC bias -45
-  }
-
-  void gotHundred(CAN_FRAME *frame)
-  {
-  //  Serial.println("Got special frame!  ");
-    Serial.println(frame->id, HEX);
-  //  printFrame(frame);
-  }
-
-  void printFrame(CAN_FRAME *message)
-  {
-    Serial.print(message->id, HEX);
-    if (message->extended) Serial.print(" X ");
-    else Serial.print(" S ");   
-    Serial.print(message->length, DEC);
-    Serial.print(" ");
-    for (int i = 0; i < message->length; i++) {
-      Serial.print(message->data.byte[i], HEX);
-      Serial.print(" ");
-    }
-    Serial.println();
-  }
 
   //zet de timeout waarden voor de can berichten
   void SetCANTimeout()
