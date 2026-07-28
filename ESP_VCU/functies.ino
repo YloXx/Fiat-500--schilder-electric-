@@ -57,7 +57,7 @@ void print_wakeup_reason(){
   }
 }
 
-// #ifdef DeviceType_Logger || DeviceType_VCU
+
   //bekijk of de wanneer het laatste bericht binnen was gekomen en of dit nog binnen de timeout valt
   void CANCheckAlive(CANTimer *Value)
   {
@@ -106,4 +106,3 @@ void print_wakeup_reason(){
   }
 
 
-// #endif

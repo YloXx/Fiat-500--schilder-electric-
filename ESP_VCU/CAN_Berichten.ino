@@ -1,4 +1,4 @@
-// #ifdef DeviceType_Logger || DeviceType_VCU
+
 void CAN_Receive(){
   byte buffer;
   if(ESP32Can.readFrame(rx_Frame, 0)){

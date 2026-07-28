@@ -1,5 +1,5 @@
 
-#ifdef DeviceType_VCU  
+
 
   ////100ms messages here
   void Msgs100ms()                      
@@ -202,7 +202,7 @@
 
   void ADC_Read()
   {
-    #ifdef DeviceType_VCU
+    
       if (timer_ADC.check())
       {
         ADC_Value1 = analogRead(ADC1_IN);
@@ -335,12 +335,11 @@
         }
           
       }
-    #endif
+ 
   }
 
   void Inputs()
   {
-    #ifdef DeviceType_VCU
       if (timer_Input.check())
       {
         ContactAan = digitalRead(IN1);
@@ -349,7 +348,6 @@
         RemContact = digitalRead(IN4); 
         DeurContact =  0;   
       }
-    #endif
   }
 
   void Debug()
@@ -876,4 +874,3 @@ void VCU_Status()
       }
 }
 
-#endif

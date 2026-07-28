@@ -25,7 +25,7 @@
 
   byte CAN781RX[8];
   
- #ifdef DeviceType_VCU
+
   float ADC_Value1;
   float ADC_Value2;
   float ADC_Value3;
@@ -95,130 +95,12 @@
   //#define BUTTON_PIN_BITMASK 0xC000 // pin 14 en 15
   #define BUTTON_PIN_BITMASK 0x8000 // pin 15
   RTC_DATA_ATTR int bootCount = 0;
-#endif
-
-#ifdef DeviceType_Fuse
-  bool IN1_Status;
-  bool IN2_Status;
-  bool IN3_Status;
-  bool IN4_Status;
-  bool IN5_Status;
-  bool IN6_Status;
-  int LED_Color;
-  bool Buzzer;
-#endif  
-
-#ifdef DeviceType_Fuse2
-  bool IN1_Status;
-  bool IN2_Status;
-  bool IN3_Status;
-  bool IN4_Status;
-  bool IN5_Status;
-  bool IN6_Status;
-#endif  
-
-#ifdef DeviceType_Logger
-  #define servername "CAN Logger" //Define the name to your server... 
-  bool   SD_present = false; //Controls if the SD card is present or not
-
-  const char* NameLOW    = "/datalow%05d.csv";
-  const char* NameHIGH    = "/datahigh%05d.csv";
-  char FileNameLow[20];
-  char FileNameHigh[20];
-
-  unsigned long StartMillis = 0; 
-  unsigned long StopMillis = 0; 
-
-  int readingID = 0;
-
-  String dataMessage;
-
-  #define NumberLowLOG 5
-  #define NumberLoHIGH 10
-
-  struct LOG_Message {          
-      String Name;
-      float Value;
-  };
-  LOG_Message LOG_LOW[NumberLowLOG];
-  LOG_Message LOG_HIGH[NumberLoHIGH];
-
-  // Temperature Sensor variables
-  float temperature1;
-  float temperature2;
-  float temperature3;
-  float temperature4;
-  float temperature5;
-  float temperature6;
-  float temperature7;
-  float temperature8;
-  float temperature9;
-  float temperature10;
-#endif
-
-#ifdef DeviceType_CurrentSensor
-  int ADS1115_Case;
-  byte i=0;
-  float Amps;       //A
-  // signed long Miliamps;     
-  // signed long Voltage1;
-  // signed long Voltage2;
-  // signed long Voltage3;
-  signed long Temperature;
-  signed long Power;
-  signed long Current_Counter;
-  signed long Energy_Counter;
-  float VoltageScale = (5.1/605.1) * 8; //HV voltrage deler R1 = 600k, R2 = 5.1k, 0,08428 versterking
-  // float AmpeScale = 15.2;
-  float AmpeScale = 53;
-  int RAW_ADC_Offset = 19900;
-  //buffer voor adc waarden
-  int ADC_voltage[4];
 
 
-#endif
 
-#ifdef DeviceType_BMW_BMS
-  uint8_t nextmes = 0;
-  uint8_t mescycle = 0;
-  uint8_t testcycle = 0;
-  unsigned long balancetimer = 0;
-  int debug = 1;
-  bool balancepauze = 0;
-  int balancecells;
-  const uint8_t finalxor [12] = {0xCF, 0xF5, 0xBB, 0x81, 0x27, 0x1D, 0x53, 0x69, 0x02, 0x38, 0x76, 0x4C};
-#endif
 
-#ifdef DeviceType_GSM
-    /* Fill-in your Template ID (only if using Blynk.Cloud) */
-  #define BLYNK_TEMPLATE_ID "TMPLzmg8Rk1-"
-  #define BLYNK_TEMPLATE_NAME "auto"
-  #define BLYNK_AUTH_TOKEN "wjuxkde3KSWFJQgf9TBVYfY8zmuHITbD"
-  // Select your modem:
-  #define TINY_GSM_MODEM_SIM7080
-  // You should get Auth Token in the Blynk App.
-  // Go to the Project Settings (nut icon).
-  char auth[] = BLYNK_AUTH_TOKEN;
 
-  // Your WiFi credentials.
-  // Set password to "" for open networks.
-  // char ssid[] = "VodafoneMobileWiFi-C09989";
-  // char pass[] = "0639943116";
 
-  // Your GPRS credentials
-  // Leave empty, if missing user or pass
-  char apn[]  = "internet";
-  char user[] = "";
-  char pass[] = "";
-
-  bool reply = false;
-  int satellites;
-  int GPSSpeed;
-  float flat, flon;
-  unsigned long age;
-#endif
-
-//  #ifdef DeviceType_VCU || DeviceType_Logger
   //motor status
   int motorRPM = 0;
   int motorTempPeak = 0;
@@ -357,6 +239,6 @@
   TaskTimer TimerAC_Charger;
   TaskTimer TimerNextionUpdate;
   TaskTimer TimerNextionListen;   
-// #endif
+
 
 
