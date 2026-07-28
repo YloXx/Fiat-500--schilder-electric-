@@ -376,6 +376,7 @@ CAN_Receive();
       VCU_Status();
 
       ACChargerLoop();
+      DCDC_Watchdog();
       BatteryResistanceCalc();
     }
  

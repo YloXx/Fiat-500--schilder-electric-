@@ -682,12 +682,14 @@ void AC_Charger()
         tx_Frame.data[5] = 0xfe;
         tx_Frame.data[6] = 0x0c;
         tx_Frame.data[7] = 0x10;
-        if(clearToStart)
-        {
-          tx_Frame.data[2] = 0xB6;//oxb6 in byte 3 enables charger
-        }else
-        {
-          tx_Frame.data[2] = 0x14;
+        if (force_dcdc_off) {
+          tx_Frame.data[2] = 0x00; // Forceer alles in de unit uit (reset state)
+        } 
+        else if (clearToStart) {
+          tx_Frame.data[2] = 0xB6; // 0xB6 in byte 2 enables charger + DCDC
+        } 
+        else {
+          tx_Frame.data[2] = 0x14; // Rijmodus, alleen DCDC actief
         }
         ESP32Can.writeFrame(tx_Frame); /* send the CAN message */
 
@@ -695,24 +697,74 @@ void AC_Charger()
         tx_Frame.identifier = 0x286;
         tx_Frame.extd = 0;
         tx_Frame.data_length_code = 8;
-        tx_Frame.data[0] = setVolts >> 8;
-        tx_Frame.data[1] = setVolts & 0xff;//B1+B2   = voltage setpoint    (0E74=370.0V, 0,1V/bit)
-        tx_Frame.data[2] = currentRamp;//B3  = current setpoint DC-side  (78=12A -> 0,1A/bit)
+        
+        if (force_dcdc_off) {
+          // Stuur ook 0V en 0A setpoints tijdens de reset
+          tx_Frame.data[0] = 0x00;
+          tx_Frame.data[1] = 0x00;
+          tx_Frame.data[2] = 0x00;
+        } else {
+          tx_Frame.data[0] = setVolts >> 8;
+          tx_Frame.data[1] = setVolts & 0xff; //B1+B2   = voltage setpoint    (0E74=370.0V, 0,1V/bit)
+          tx_Frame.data[2] = currentRamp;     //B3  = current setpoint DC-side  (78=12A -> 0,1A/bit)
+        }
+        
         tx_Frame.data[3] = 0x3d;
         tx_Frame.data[4] = 0x00;
         tx_Frame.data[5] = 0x00;
         tx_Frame.data[6] = 0x21;
         tx_Frame.data[7] = 0x00;
         ESP32Can.writeFrame(tx_Frame); /* send the CAN message */
-        if(clearToStart)
-        {
-          if(currentRamp > 120) currentRamp = 120;//clamp to max of 12A
-        }
-        else
-        {
-          currentRamp=0;
+
+        // Zorg dat currentRamp gereset wordt tijdens een power cycle
+        if(clearToStart && !force_dcdc_off) {
+          if(currentRamp > 120) currentRamp = 120; // clamp to max of 12A
+        } else {
+          currentRamp = 0;
         }
       }
+}
+
+void DCDC_Watchdog() {
+  unsigned long currentMillis = millis();
+
+  switch (dcdc_state) {
+    case 0: // MONITOR: Kijk of de DCDC ten onrechte uit staat
+      // Als de accuspanning wegzakt (< 13V) én de stroom quasi 0 is...
+      if (LV_Volts < LV_VOLTAGE_THRESHOLD && LV_Amps < LV_CURRENT_THRESHOLD) {
+        dcdc_timer = currentMillis;
+        dcdc_state = 1; 
+      }
+      break;
+
+    case 1: // VERIFY: Check of de status na 5 seconden nog steeds zo is (anti-ruis/dip)
+      if (LV_Volts >= LV_VOLTAGE_THRESHOLD || LV_Amps >= LV_CURRENT_THRESHOLD) {
+        // Waarden zijn hersteld, vals alarm.
+        dcdc_state = 0;
+      } else if (currentMillis - dcdc_timer >= 5000) {
+        // Na 5 seconden nog steeds spanningsval en 0A: start de reset.
+        force_dcdc_off = true;
+        dcdc_timer = currentMillis;
+        dcdc_state = 2;
+      }
+      break;
+
+    case 2: // RESET_OFF: Houd de CAN enable-bits op 0x00 voor 4 seconden
+      if (currentMillis - dcdc_timer >= 4000) {
+        // Tijd verstreken, geef de enable-bits weer vrij.
+        force_dcdc_off = false;
+        dcdc_timer = currentMillis;
+        dcdc_state = 3;
+      }
+      break;
+
+    case 3: // RECOVERY: Geef de DCDC 15 seconden de tijd om op te starten
+      if (currentMillis - dcdc_timer >= 15000) {
+        // Cooldown voorbij, we gaan weer monitoren.
+        dcdc_state = 0;
+      }
+      break;
+  }
 }
 
 void ACChargerLoop()
